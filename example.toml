@@ -1,0 +1,38 @@
+# Fictional allocation for demonstrating the software. Percentages, not fractions.
+fallback = "AAA.AX"       # unfiltered cash-like fund, also the cash reference
+benchmark = "VAS.AX"      # passive reference, may have zero target
+threshold = 5.0           # absolute percentage points
+months = 10
+paper = true              # hypothetical comparison indices
+fee_bps = 10              # assumed cost per side on paper turnover
+push = false              # requires a private ntfy.toml
+# extra_closed = [2027-03-31]  # only for confirmed additional market closures
+
+[[instrument]]
+ticker = "VAS.AX"
+name = "Example shares"
+provider = "yahoo"
+currency = "AUD"
+weight = 60
+trend = false              # set true for the monthly moving-average rule
+
+[[instrument]]
+ticker = "VAF.AX"
+name = "Example fixed interest"
+provider = "yahoo"
+currency = "AUD"
+weight = 30
+
+[[instrument]]
+ticker = "AAA.AX"
+name = "Example cash proxy"
+provider = "yahoo"
+currency = "AUD"
+weight = 10
+
+# Uncomment ONLY for your own dated, complete manual snapshot.
+# Include every ticker, even zero balances. Cash means uninvested AUD.
+# [held]
+# as_of = 2026-10-30
+# cash = 0
+# units = { "VAS.AX" = 0, "VAF.AX" = 0, "AAA.AX" = 0 }

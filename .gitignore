@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db*
+*.lock
+*.log
+*.toml
+!example.toml
+.env*
+*.env
+*.pem
+*.key
+.venv/
+*.bundle
+*.zip
