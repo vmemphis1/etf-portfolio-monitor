@@ -214,6 +214,47 @@ class Review(unittest.TestCase):
             self.assertAlmostEqual(p['passive'], 99.9*1.2)
             self.assertAlmostEqual(p['cash'], 99.9)
 
+    def paper_after_snapshot(self, pending):
+        prices = {date(2026, 12, 15): 110, date(2026, 12, 31): 121}
+
+        def quotes(t, dates, since, now):
+            levels = prices.copy()
+            if pending and t == T:
+                levels.update({date(2026, 11, 2): 50, date(2026, 12, 1): 120})
+            return {d: (levels.get(d, 100),)*2 for d in dates}
+
+        cfg = SAMPLE.replace('fee_bps = 10', 'fee_bps = 0') + HELD
+        self.path.write_text(cfg.replace('2026-05-29', '2026-10-30'))
+        with patch.object(market, 'quotes', side_effect=quotes) as fetch:
+            self.cli('run', now=datetime(2026, 10, 30, 20, tzinfo=SYD))
+            self.cli('run', now=datetime(2026, 11, 30, 20, tzinfo=SYD))
+            november = self.last()['paper']
+            self.assertEqual(november['next'], '2026-12-01' if pending else None)
+            self.path.write_text(cfg.replace('2026-05-29', '2026-12-15'))
+            self.cli('run', now=datetime(2026, 12, 15, 20, tzinfo=SYD))
+            refreshed = self.last()
+            self.assertEqual(refreshed['as_of'], '2026-12-15')
+            self.assertEqual(refreshed['paper_date'], '2026-11-30')
+            self.assertEqual(refreshed['paper'], november)
+            self.cli('run', now=datetime(2026, 12, 31, 20, tzinfo=SYD))
+            self.assertEqual(self.last()['paper_date'], '2026-12-31')
+            return self.last()['paper'], fetch.call_args.args[1]
+
+    def test_snapshot_preserves_full_paper_return(self):
+        paper, dates = self.paper_after_snapshot(pending=False)
+        for index in ('model', 'passive', 'cash'):
+            self.assertAlmostEqual(paper[index], 121)
+        self.assertEqual(dates, {date(2026, 11, 30), date(2026, 12, 31)})
+
+    def test_snapshot_after_pending_rebalance_preserves_both_intervals(self):
+        paper, dates = self.paper_after_snapshot(pending=True)
+        # At Dec 1, the first bucket has grown from 60 to 144. Rebalance
+        # the resulting 184 at the Dec 1 prices before applying later returns.
+        self.assertAlmostEqual(paper['model'], 184 * (0.6 * 121/120 + 0.4 * 121/100))
+        self.assertAlmostEqual(paper['passive'], 242)
+        self.assertAlmostEqual(paper['cash'], 121)
+        self.assertEqual(dates, {date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 31)})
+
     def test_reallocation_keeps_history(self):
         with patch.object(market, 'quotes', side_effect=fake):
             self.cli('run')

@@ -34,7 +34,8 @@ def paper(cfg, bars, last, target, prior, observed):
         actual = {}
         cost = 0
     else:
-        anchor = date.fromisoformat(prior['as_of'])
+        # A manual snapshot can advance as_of without revaluing paper buckets.
+        anchor = date.fromisoformat(prior['paper_date'])
         p = prior['paper']
         values = p['buckets']
         due = p['next']
@@ -71,7 +72,7 @@ def evaluate(cfg, last, end, now, prior, get_quotes):
     if cfg['paper'] and prior and not same_month:
         p = prior['paper']
         if any(p['buckets'].values()):
-            common.add(date.fromisoformat(prior['as_of']))
+            common.add(date.fromisoformat(prior['paper_date']))
         if p['next']:
             common.add(date.fromisoformat(p['next']))
         require(max(common) == last, 'Awaiting closed session for prior paper decision')
