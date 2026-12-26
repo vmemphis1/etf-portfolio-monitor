@@ -240,6 +240,14 @@ class Review(unittest.TestCase):
             self.assertEqual(self.last()['paper_date'], '2026-12-31')
             return self.last()['paper'], fetch.call_args.args[1]
 
+    @patch('etf.market.quotes', side_effect=fake)
+    def test_extra_closure_is_saved_and_reviewed_once(self, quotes):
+        self.path.write_text('extra_closed = [2026-05-28]\n'+TREND)
+        self.cli('run')
+        self.assertEqual(self.last()['policy']['extra_closed'], ['2026-05-28'])
+        self.assertIn('no requests', self.cli('run'))
+        self.assertNotIn('Historical only', self.cli('status'))
+
     def test_snapshot_preserves_full_paper_return(self):
         paper, dates = self.paper_after_snapshot(pending=False)
         for index in ('model', 'passive', 'cash'):

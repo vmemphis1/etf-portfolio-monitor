@@ -83,4 +83,5 @@ def load(path):
 def policy(cfg):
     # Display names, notifications and manual balances do not reset paper results.
     return {k: v for k, v in cfg.items() if k not in ('held', 'push', 'assets')} | {
+        'extra_closed': [str(d) for d in cfg['extra_closed']],  # saved as JSON
         'assets': {t: [r['weight'], r['trend']] for t, r in cfg['assets'].items()}}
